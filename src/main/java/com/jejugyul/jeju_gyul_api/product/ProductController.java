@@ -1,4 +1,4 @@
-package com.jejugyul.jeju_gyul_api;
+package com.jejugyul.jeju_gyul_api.product;
 
 import org.springframework.web.bind.annotation.*;
 import java.util.List;

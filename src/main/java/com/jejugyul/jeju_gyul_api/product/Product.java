@@ -1,4 +1,4 @@
-package com.jejugyul.jeju_gyul_api;
+package com.jejugyul.jeju_gyul_api.product;
 
 import jakarta.persistence.*;
 import java.math.BigDecimal;

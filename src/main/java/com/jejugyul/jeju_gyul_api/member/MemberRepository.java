@@ -1,4 +1,4 @@
-package com.jejugyul.jeju_gyul_api;
+package com.jejugyul.jeju_gyul_api.member;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.Optional;

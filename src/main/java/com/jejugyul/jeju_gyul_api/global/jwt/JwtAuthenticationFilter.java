@@ -1,4 +1,4 @@
-package com.jejugyul.jeju_gyul_api;
+package com.jejugyul.jeju_gyul_api.global.jwt;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

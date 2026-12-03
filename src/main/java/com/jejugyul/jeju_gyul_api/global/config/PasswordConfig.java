@@ -1,4 +1,4 @@
-package com.jejugyul.jeju_gyul_api;
+package com.jejugyul.jeju_gyul_api.global.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

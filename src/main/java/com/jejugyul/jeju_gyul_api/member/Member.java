@@ -1,4 +1,4 @@
-package com.jejugyul.jeju_gyul_api;
+package com.jejugyul.jeju_gyul_api.member;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;

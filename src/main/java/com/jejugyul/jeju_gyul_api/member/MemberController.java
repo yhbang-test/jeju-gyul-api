@@ -1,5 +1,8 @@
-package com.jejugyul.jeju_gyul_api;
+package com.jejugyul.jeju_gyul_api.member;
 
+import com.jejugyul.jeju_gyul_api.member.dto.LoginRequest;
+import com.jejugyul.jeju_gyul_api.member.dto.LoginResponse;
+import com.jejugyul.jeju_gyul_api.member.dto.SignupRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;

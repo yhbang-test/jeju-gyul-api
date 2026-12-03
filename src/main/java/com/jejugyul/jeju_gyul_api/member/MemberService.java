@@ -1,5 +1,9 @@
-package com.jejugyul.jeju_gyul_api;
+package com.jejugyul.jeju_gyul_api.member;
 
+import com.jejugyul.jeju_gyul_api.member.dto.LoginRequest;
+import com.jejugyul.jeju_gyul_api.member.dto.LoginResponse;
+import com.jejugyul.jeju_gyul_api.member.dto.SignupRequest;
+import com.jejugyul.jeju_gyul_api.global.jwt.JwtProvider;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
