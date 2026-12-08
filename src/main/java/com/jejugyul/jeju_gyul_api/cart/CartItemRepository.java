@@ -7,10 +7,13 @@ import java.util.List;
 import java.util.Optional;
 
 public interface CartItemRepository extends JpaRepository<CartItem, Long> {
-    Optional<CartItem> findByMemberIdAndProductId(Long memberId, Long productId);
-    List<CartItem> findByMemberId(Long memberId);
 
-    // 🔥 N+1 방지: 장바구니 + 상품을 JOIN으로 한 번에 조회
-    @Query("select c from CartItem c join fetch c.product where c.member.id = :memberId")
-    List<CartItem> findWithProductByMemberId(@Param("memberId") Long memberId);
+    Optional<CartItem> findByMemberIdAndProductOptionId(Long memberId, Long optionId);
+
+    // 🔥 장바구니 → 옵션 → 상품까지 두 단계 fetch join (쿼리 1번)
+    @Query("select c from CartItem c " +
+            "join fetch c.productOption o " +
+            "join fetch o.product " +
+            "where c.member.id = :memberId order by c.id")
+    List<CartItem> findWithOptionByMemberId(@Param("memberId") Long memberId);
 }

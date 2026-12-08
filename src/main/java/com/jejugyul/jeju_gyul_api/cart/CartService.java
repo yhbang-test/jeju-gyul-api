@@ -5,7 +5,8 @@ import com.jejugyul.jeju_gyul_api.cart.dto.CartItemResponse;
 import com.jejugyul.jeju_gyul_api.member.Member;
 import com.jejugyul.jeju_gyul_api.member.MemberRepository;
 import com.jejugyul.jeju_gyul_api.product.Product;
-import com.jejugyul.jeju_gyul_api.product.ProductRepository;
+import com.jejugyul.jeju_gyul_api.product.ProductOption;
+import com.jejugyul.jeju_gyul_api.product.ProductOptionRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,14 +17,14 @@ public class CartService {
 
     private final CartItemRepository cartItemRepository;
     private final MemberRepository memberRepository;
-    private final ProductRepository productRepository;
+    private final ProductOptionRepository productOptionRepository;
 
     public CartService(CartItemRepository cartItemRepository,
                        MemberRepository memberRepository,
-                       ProductRepository productRepository) {
+                       ProductOptionRepository productOptionRepository) {
         this.cartItemRepository = cartItemRepository;
         this.memberRepository = memberRepository;
-        this.productRepository = productRepository;
+        this.productOptionRepository = productOptionRepository;
     }
 
     @Transactional
@@ -32,51 +33,54 @@ public class CartService {
             throw new IllegalArgumentException("수량은 1개 이상이어야 합니다.");
         }
 
-        cartItemRepository.findByMemberIdAndProductId(memberId, request.productId())
+        cartItemRepository.findByMemberIdAndProductOptionId(memberId, request.optionId())
                 .ifPresentOrElse(
-                        // 이미 담긴 귤이면 → 수량만 증가 (save 안 불러도 됨!)
+                        // 같은 귤 + 같은 용량이 이미 있으면 → 수량만 증가
                         item -> item.addQuantity(request.quantity()),
-                        // 처음 담는 귤이면 → 새로 저장
+                        // 처음 담는 거면 → 새로 저장
                         () -> {
                             Member member = memberRepository.getReferenceById(memberId);
-                            Product product = productRepository.findById(request.productId())
-                                    .orElseThrow(() -> new IllegalArgumentException("없는 상품입니다."));
-                            cartItemRepository.save(new CartItem(member, product, request.quantity()));
+                            ProductOption option = productOptionRepository.findById(request.optionId())
+                                    .orElseThrow(() -> new IllegalArgumentException("없는 상품 옵션입니다."));
+                            cartItemRepository.save(new CartItem(member, option, request.quantity()));
                         }
                 );
     }
 
     @Transactional(readOnly = true)
     public List<CartItemResponse> getCart(Long memberId) {
-        return cartItemRepository.findWithProductByMemberId(memberId).stream()   // 🔥 fetch join 사용
-                .map(item -> new CartItemResponse(
-                        item.getId(),
-                        item.getProduct().getId(),
-                        item.getProduct().getName(),
-                        item.getProduct().getPrice(),
-                        item.getQuantity(),
-                        item.getProduct().getPrice() * item.getQuantity()))
+        return cartItemRepository.findWithOptionByMemberId(memberId).stream()
+                .map(item -> {
+                    ProductOption option = item.getProductOption();
+                    Product product = option.getProduct();
+                    return new CartItemResponse(
+                            item.getId(),
+                            product.getId(),
+                            product.getName(),
+                            option.getId(),
+                            option.getWeightKg(),
+                            option.getPrice(),
+                            item.getQuantity(),
+                            option.getPrice() * item.getQuantity());
+                })
                 .toList();
     }
 
-    // 🔥 수량 변경
     @Transactional
     public void changeQuantity(Long memberId, Long cartItemId, Integer quantity) {
         if (quantity == null || quantity < 1) {
             throw new IllegalArgumentException("수량은 1개 이상이어야 합니다.");
         }
         CartItem item = findMyItem(memberId, cartItemId);
-        item.changeQuantity(quantity);   // 변경 감지로 UPDATE 자동 실행
+        item.changeQuantity(quantity);
     }
 
-    // 🔥 삭제
     @Transactional
     public void remove(Long memberId, Long cartItemId) {
         CartItem item = findMyItem(memberId, cartItemId);
         cartItemRepository.delete(item);
     }
 
-    // 🔥 내 장바구니 항목인지 확인하고 꺼내기
     private CartItem findMyItem(Long memberId, Long cartItemId) {
         CartItem item = cartItemRepository.findById(cartItemId)
                 .orElseThrow(() -> new IllegalArgumentException("장바구니 항목을 찾을 수 없습니다."));

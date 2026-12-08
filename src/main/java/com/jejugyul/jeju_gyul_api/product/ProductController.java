@@ -1,5 +1,6 @@
 package com.jejugyul.jeju_gyul_api.product;
 
+import com.jejugyul.jeju_gyul_api.product.dto.ProductResponse;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -7,14 +8,14 @@ import java.util.List;
 @RequestMapping("/api/products")
 public class ProductController {
 
-    private final ProductRepository productRepository;
+    private final ProductService productService;
 
-    public ProductController(ProductRepository productRepository) {
-        this.productRepository = productRepository;
+    public ProductController(ProductService productService) {
+        this.productService = productService;
     }
 
     @GetMapping
-    public List<Product> getProducts() {
-        return productRepository.findAll();
+    public List<ProductResponse> getProducts() {
+        return productService.getProducts();
     }
 }

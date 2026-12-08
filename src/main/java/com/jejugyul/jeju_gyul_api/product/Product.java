@@ -1,8 +1,9 @@
 package com.jejugyul.jeju_gyul_api.product;
 
 import jakarta.persistence.*;
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "product")
@@ -14,20 +15,19 @@ public class Product {
 
     private String name;
     private String description;
-    private Integer price;
-
-    @Column(name = "weight_kg")
-    private BigDecimal weightKg;
 
     @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    // 🔥 상품 1 : N 옵션 (3kg, 5kg, 10kg)
+    @OneToMany(mappedBy = "product")
+    private List<ProductOption> options = new ArrayList<>();
 
     protected Product() {}
 
     public Long getId() { return id; }
     public String getName() { return name; }
     public String getDescription() { return description; }
-    public Integer getPrice() { return price; }
-    public BigDecimal getWeightKg() { return weightKg; }
     public LocalDateTime getCreatedAt() { return createdAt; }
+    public List<ProductOption> getOptions() { return options; }
 }
