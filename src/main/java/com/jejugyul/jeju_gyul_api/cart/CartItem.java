@@ -34,6 +34,16 @@ public class CartItem {
         this.quantity += amount;
     }
 
+    // 🔥 수량을 특정 값으로 변경
+    public void changeQuantity(int quantity) {
+        this.quantity = quantity;
+    }
+
+    // 🔥 이 장바구니 항목이 이 회원 것인지 확인
+    public boolean isOwnedBy(Long memberId) {
+        return this.member.getId().equals(memberId);
+    }
+
     public Long getId() { return id; }
     public Member getMember() { return member; }
     public Product getProduct() { return product; }
