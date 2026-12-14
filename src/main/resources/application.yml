@@ -11,3 +11,7 @@ spring:
 jwt:
   secret: ${JWT_SECRET}
   expiration-ms: 3600000
+kakaopay:
+  secret-key: ${KAKAOPAY_SECRET_KEY}
+  cid: TC0ONETIME
+  redirect-base-url: http://localhost:5173   # 결제 후 돌아올 React 주소

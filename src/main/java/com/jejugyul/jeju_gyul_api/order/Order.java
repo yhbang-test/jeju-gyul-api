@@ -18,7 +18,7 @@ public class Order {
     @JoinColumn(name = "member_id")
     private Member member;
 
-    @Enumerated(EnumType.STRING)          // DB에 "PENDING_PAYMENT" 글자로 저장
+    @Enumerated(EnumType.STRING)
     private OrderStatus status;
 
     @Column(name = "total_price")
@@ -38,13 +38,19 @@ public class Order {
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 
-    // 🔥 주문 1 : N 주문상품. cascade = 주문을 저장하면 주문상품도 같이 저장
+    // 🔥 카카오페이 결제 고유번호 (결제 준비 때 받음)
+    @Column(name = "payment_tid")
+    private String paymentTid;
+
+    // 🔥 결제 완료 시각
+    @Column(name = "paid_at")
+    private LocalDateTime paidAt;
+
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
     private List<OrderItem> orderItems = new ArrayList<>();
 
     protected Order() {}
 
-    // 🔥 주문 만들기: 주문상품 연결 + 총액 계산 + 상태를 "결제대기"로
     public static Order create(Member member, String receiverName, String receiverPhone,
                                String address, String detailAddress, List<OrderItem> items) {
         Order order = new Order();
@@ -65,10 +71,45 @@ public class Order {
         return order;
     }
 
-    // 연관관계 편의 메서드: 양쪽을 한 번에 연결
     private void addOrderItem(OrderItem item) {
         orderItems.add(item);
         item.setOrder(this);
+    }
+
+    // 🔥 내 주문인지
+    public boolean isOwnedBy(Long memberId) {
+        return this.member.getId().equals(memberId);
+    }
+
+    // 🔥 결제 준비: 카카오페이 결제번호 저장
+    public void readyPayment(String tid) {
+        checkPendingPayment();
+        this.paymentTid = tid;
+    }
+
+    // 🔥 결제 완료 처리
+    public void markPaid() {
+        checkPendingPayment();
+        this.status = OrderStatus.PAID;
+        this.paidAt = LocalDateTime.now();
+    }
+
+    // "결제대기"일 때만 결제 가능 (이미 결제했거나 취소된 주문은 막기)
+    private void checkPendingPayment() {
+        if (this.status != OrderStatus.PENDING_PAYMENT) {
+            throw new IllegalStateException("결제할 수 없는 주문입니다. (현재 상태: " + status + ")");
+        }
+    }
+
+    // 🔥 결제창에 보여줄 상품 이름: "한라봉 5kg 외 2건"
+    public String getItemSummary() {
+        OrderItem first = orderItems.get(0);
+        String name = first.getProductName() + " " + first.getWeightKg() + "kg";
+        return orderItems.size() > 1 ? name + " 외 " + (orderItems.size() - 1) + "건" : name;
+    }
+
+    public int getTotalQuantity() {
+        return orderItems.stream().mapToInt(OrderItem::getQuantity).sum();
     }
 
     public Long getId() { return id; }
@@ -80,5 +121,7 @@ public class Order {
     public String getAddress() { return address; }
     public String getDetailAddress() { return detailAddress; }
     public LocalDateTime getCreatedAt() { return createdAt; }
+    public String getPaymentTid() { return paymentTid; }
+    public LocalDateTime getPaidAt() { return paidAt; }
     public List<OrderItem> getOrderItems() { return orderItems; }
 }
