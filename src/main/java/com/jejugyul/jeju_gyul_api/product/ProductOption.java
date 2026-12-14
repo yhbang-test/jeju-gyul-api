@@ -22,6 +22,18 @@ public class ProductOption {
 
     protected ProductOption() {}
 
+    // 🔥 재고 차감: 부족하면 예외
+    public void decreaseStock(int quantity) {
+        if (quantity < 1) {
+            throw new IllegalArgumentException("수량은 1개 이상이어야 합니다.");
+        }
+        if (this.stock < quantity) {
+            throw new IllegalArgumentException(
+                    product.getName() + " " + weightKg + "kg 재고가 부족합니다. (남은 수량: " + stock + ")");
+        }
+        this.stock -= quantity;
+    }
+
     public Long getId() { return id; }
     public Product getProduct() { return product; }
     public Integer getWeightKg() { return weightKg; }

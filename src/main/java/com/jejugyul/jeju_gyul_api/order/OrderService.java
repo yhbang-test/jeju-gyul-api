@@ -6,9 +6,11 @@ import com.jejugyul.jeju_gyul_api.member.Member;
 import com.jejugyul.jeju_gyul_api.member.MemberRepository;
 import com.jejugyul.jeju_gyul_api.order.dto.CreateOrderRequest;
 import com.jejugyul.jeju_gyul_api.order.dto.OrderResponse;
+import com.jejugyul.jeju_gyul_api.product.StockService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
 
 @Service
@@ -17,21 +19,24 @@ public class OrderService {
     private final OrderRepository orderRepository;
     private final CartItemRepository cartItemRepository;
     private final MemberRepository memberRepository;
+    private final StockService stockService;
 
     public OrderService(OrderRepository orderRepository,
                         CartItemRepository cartItemRepository,
-                        MemberRepository memberRepository) {
+                        MemberRepository memberRepository,
+                        StockService stockService) {
         this.orderRepository = orderRepository;
         this.cartItemRepository = cartItemRepository;
         this.memberRepository = memberRepository;
+        this.stockService = stockService;
     }
 
     @Transactional
     public OrderResponse createOrder(Long memberId, CreateOrderRequest request) {
         validate(request);
 
-        // ① 고른 장바구니 항목 꺼내기
-        List<CartItem> cartItems = cartItemRepository.findWithOptionByIdIn(request.cartItemIds());
+        // ① 고른 장바구니 항목 꺼내기 (옵션은 아직 안 불러옴 → ②에서 잠그면서 불러옴)
+        List<CartItem> cartItems = cartItemRepository.findAllById(request.cartItemIds());
         if (cartItems.size() != request.cartItemIds().size()) {
             throw new IllegalArgumentException("장바구니 항목을 찾을 수 없습니다.");
         }
@@ -41,12 +46,20 @@ public class OrderService {
             }
         }
 
-        // ② 주문상품 만들기 (가격은 DB 옵션 기준으로 복사)
+        // ② 🔥 재고 차감 (옵션 id 순서대로 잠금 → 데드락 방지)
+        List<CartItem> sorted = cartItems.stream()
+                .sorted(Comparator.comparing(c -> c.getProductOption().getId()))
+                .toList();
+        for (CartItem cartItem : sorted) {
+            stockService.decrease(cartItem.getProductOption().getId(), cartItem.getQuantity());
+        }
+
+        // ③ 주문상품 만들기 (가격은 DB 옵션 기준으로 복사)
         List<OrderItem> orderItems = cartItems.stream()
                 .map(c -> OrderItem.of(c.getProductOption(), c.getQuantity()))
                 .toList();
 
-        // ③ 주문 저장 (cascade로 주문상품도 같이 저장)
+        // ④ 주문 저장 (cascade로 주문상품도 같이 저장)
         Member member = memberRepository.getReferenceById(memberId);
         Order order = Order.create(member,
                 request.receiverName(), request.receiverPhone(),
@@ -54,7 +67,7 @@ public class OrderService {
                 orderItems);
         orderRepository.save(order);
 
-        // ④ 주문한 항목은 장바구니에서 삭제
+        // ⑤ 주문한 항목은 장바구니에서 삭제
         cartItemRepository.deleteAll(cartItems);
 
         return OrderResponse.from(order);
