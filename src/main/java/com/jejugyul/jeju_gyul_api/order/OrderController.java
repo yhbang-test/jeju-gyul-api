@@ -24,7 +24,20 @@ public class OrderController {
         try {
             OrderResponse order = orderService.createOrder(memberId, request);
             return ResponseEntity.ok(Map.of("success", true, "order", order));
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("success", false, "message", e.getMessage()));
+        }
+    }
+
+    // 🔥 주문 취소
+    @PatchMapping("/{orderId}/cancel")
+    public ResponseEntity<Map<String, Object>> cancel(@AuthenticationPrincipal Long memberId,
+                                                      @PathVariable Long orderId) {
+        try {
+            OrderResponse order = orderService.cancelOrder(memberId, orderId);
+            return ResponseEntity.ok(Map.of("success", true, "order", order));
+        } catch (IllegalArgumentException | IllegalStateException e) {
             return ResponseEntity.badRequest()
                     .body(Map.of("success", false, "message", e.getMessage()));
         }

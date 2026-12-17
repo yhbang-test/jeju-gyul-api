@@ -58,4 +58,5 @@ public class OrderItem {
     public Integer getWeightKg() { return weightKg; }
     public Integer getOrderPrice() { return orderPrice; }
     public Integer getQuantity() { return quantity; }
+    public ProductOption getProductOption() { return productOption; }   // 🔥 재고 복구할 때 어떤 옵션인지 알아야 해서
 }

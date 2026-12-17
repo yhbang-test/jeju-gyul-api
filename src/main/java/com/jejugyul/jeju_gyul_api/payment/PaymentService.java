@@ -49,11 +49,21 @@ public class PaymentService {
     // 결제 승인 → 주문을 결제완료로
     @Transactional
     public OrderResponse approveKakaoPay(Long memberId, Long orderId, String pgToken) {
-        Order order = findMyOrder(memberId, orderId);
+        // 🔒 이 주문 잠그기: 승인 중에 취소가 끼어들지 못하게
+        Order order = orderRepository.findByIdForUpdate(orderId)
+                .orElseThrow(() -> new IllegalArgumentException("주문을 찾을 수 없습니다."));
+        if (!order.isOwnedBy(memberId)) {
+            throw new IllegalArgumentException("본인의 주문만 결제할 수 있습니다.");
+        }
 
         // 이미 결제 완료된 주문이면 그대로 돌려주기 (같은 요청이 두 번 와도 안전)
         if (order.getStatus() == OrderStatus.PAID) {
             return OrderResponse.from(order);
+        }
+        // 🔥 취소된 주문이면 카카오페이에 승인 요청을 보내기 "전에" 막기
+        //    (먼저 승인해버리면 돈은 나갔는데 주문은 취소된 상태가 됨)
+        if (order.getStatus() != OrderStatus.PENDING_PAYMENT) {
+            throw new IllegalArgumentException("결제할 수 없는 주문입니다. (현재 상태: " + order.getStatus() + ")");
         }
         if (order.getPaymentTid() == null) {
             throw new IllegalArgumentException("결제 준비 정보가 없습니다.");

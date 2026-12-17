@@ -81,6 +81,17 @@ public class Order {
         return this.member.getId().equals(memberId);
     }
 
+    // 🔥 주문 취소: 결제대기일 때만 가능
+    public void cancel() {
+        if (this.status == OrderStatus.CANCELED) {
+            throw new IllegalStateException("이미 취소된 주문입니다.");
+        }
+        if (this.status != OrderStatus.PENDING_PAYMENT) {
+            throw new IllegalStateException("결제가 끝난 주문은 아직 취소할 수 없습니다. (환불 기능 준비 중)");
+        }
+        this.status = OrderStatus.CANCELED;
+    }
+
     // 🔥 결제 준비: 카카오페이 결제번호 저장
     public void readyPayment(String tid) {
         checkPendingPayment();

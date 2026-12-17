@@ -73,6 +73,25 @@ public class OrderService {
         return OrderResponse.from(order);
     }
 
+    // 🔥 주문 취소 + 재고 복구 (하나의 트랜잭션)
+    @Transactional
+    public OrderResponse cancelOrder(Long memberId, Long orderId) {
+        Order order = orderRepository.findByIdForUpdate(orderId)   // 🔒 이 주문 잠그기
+                .orElseThrow(() -> new IllegalArgumentException("주문을 찾을 수 없습니다."));
+        if (!order.isOwnedBy(memberId)) {
+            throw new IllegalArgumentException("본인의 주문만 취소할 수 있습니다.");
+        }
+
+        order.cancel();   // 결제대기가 아니면 여기서 예외 → 재고 복구도 안 함
+
+        // 재고 복구 (주문할 때처럼 옵션 id 순서대로 → 데드락 방지)
+        order.getOrderItems().stream()
+                .sorted(Comparator.comparing(item -> item.getProductOption().getId()))
+                .forEach(item -> stockService.increase(item.getProductOption().getId(), item.getQuantity()));
+
+        return OrderResponse.from(order);
+    }
+
     @Transactional(readOnly = true)
     public List<OrderResponse> getMyOrders(Long memberId) {
         return orderRepository.findAllWithItemsByMemberId(memberId).stream()
